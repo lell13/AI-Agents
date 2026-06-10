@@ -1,0 +1,377 @@
+---
+title: "Trabajo Distribuciones de Probabilidad en R"
+subtitle: "Estadística y Data Science | I Semestre 2026"
+output:
+  html_notebook:
+    toc: true
+    toc_float: true
+---
+
+```{r librerias, message=FALSE, warning=FALSE}
+# Librerías utilizadas en el trabajo
+library(ggplot2)
+```
+
+---
+
+# Problema 1 – Distribución Binomial (Aplicaciones de Delivery)
+
+**Variable aleatoria:** Sea $X$ el número de personas, en una muestra de 38, que utilizan aplicaciones de delivery al menos una vez por semana.
+
+$$X \sim \text{Binomial}(n = 38,\ p = 0{,}65)$$
+
+---
+
+## a) Valor esperado y varianza
+
+**Planteamiento:**
+
+$$E(X) = n \cdot p = 38 \times 0{,}65$$
+
+$$Var(X) = n \cdot p \cdot (1-p) = 38 \times 0{,}65 \times 0{,}35$$
+
+```{r p1a}
+n <- 38
+p <- 0.65
+
+esperado  <- n * p
+varianza  <- n * p * (1 - p)
+
+cat("Valor esperado E(X):", esperado, "\n")
+cat("Varianza Var(X)    :", varianza, "\n")
+```
+
+**Conclusión:** En promedio se espera que **24,7 personas** de las 38 encuestadas utilicen aplicaciones de delivery al menos una vez por semana. La varianza de 8,645 indica una dispersión moderada alrededor de ese valor esperado.
+
+---
+
+## b) Gráfico de la función de masa de probabilidad
+
+**Planteamiento:** $P(X = x) = \binom{38}{x}(0{,}65)^x(0{,}35)^{38-x}$, para $x = 0, 1, \ldots, 38$
+
+```{r p1b}
+x_vals <- 0:38
+probs   <- dbinom(x_vals, size = n, prob = p)
+
+datos <- data.frame(x = x_vals, prob = probs)
+
+ggplot(datos, aes(x = x, y = prob)) +
+  geom_col(fill = "steelblue", color = "white") +
+  labs(title = "FMP – Binomial(38, 0.65)",
+       x = "Número de personas que usan delivery (X)",
+       y = "P(X = x)") +
+  theme_minimal()
+```
+
+**Conclusión:** La distribución presenta una forma aproximadamente **simétrica con leve sesgo a la izquierda**, lo que es esperable cuando $p = 0{,}65 > 0{,}5$: la masa de probabilidad se concentra a la derecha del centro (alrededor de 25), con una cola izquierda ligeramente más larga.
+
+---
+
+## c) P(X = 25)
+
+**Planteamiento:** $P(X = 25) = \binom{38}{25}(0{,}65)^{25}(0{,}35)^{13}$
+
+```{r p1c}
+prob_exacta <- dbinom(25, size = n, prob = p)
+cat("P(X = 25):", prob_exacta, "\n")
+```
+
+**Conclusión:** La probabilidad de que exactamente 25 personas de la muestra utilicen delivery al menos una vez por semana es aproximadamente **`r round(dbinom(25,38,0.65),4)`**, lo que representa un valor cercano al valor esperado de la distribución.
+
+---
+
+## d) P(X > 30 | X > 25) – Probabilidad condicional
+
+**Planteamiento:** Se trata de una probabilidad condicional:
+
+$$P(X > 30 \mid X > 25) = \frac{P(X > 30)}{P(X > 25)}$$
+
+donde $P(X > k) = 1 - P(X \leq k)$.
+
+```{r p1d}
+p_mayor30 <- pbinom(30, size = n, prob = p, lower.tail = FALSE)
+p_mayor25 <- pbinom(25, size = n, prob = p, lower.tail = FALSE)
+
+prob_cond <- p_mayor30 / p_mayor25
+
+cat("P(X > 30)          :", p_mayor30, "\n")
+cat("P(X > 25)          :", p_mayor25, "\n")
+cat("P(X > 30 | X > 25) :", prob_cond, "\n")
+```
+
+**Conclusión:** Dado que ya se sabe que más de 25 personas usan delivery, la probabilidad de que sean más de 30 es aproximadamente **`r round(pbinom(30,38,0.65,lower.tail=FALSE)/pbinom(25,38,0.65,lower.tail=FALSE),4)`**. Esto indica que, bajo esa condición, existe una probabilidad relevante de que el número de usuarios habituales supere las 30 personas.
+
+---
+
+# Problema 2 – Distribución Poisson (Soporte Técnico EduVirtual)
+
+**Variable aleatoria:** Sea $X$ el número de reportes técnicos recibidos en una hora.
+
+$$X \sim \text{Poisson}(\lambda = 4{,}8)$$
+
+---
+
+## a) Definición y gráfico
+
+**Planteamiento:** $P(X = x) = \frac{e^{-4{,}8} \cdot 4{,}8^x}{x!}$, para $x = 0, 1, 2, \ldots$
+
+```{r p2a}
+lambda <- 4.8
+x_vals2 <- 0:15
+probs2   <- dpois(x_vals2, lambda)
+
+datos2 <- data.frame(x = x_vals2, prob = probs2)
+
+ggplot(datos2, aes(x = x, y = prob)) +
+  geom_col(fill = "darkorange", color = "white") +
+  labs(title = "FMP – Poisson(λ = 4.8)",
+       x = "Número de reportes por hora (X)",
+       y = "P(X = x)") +
+  theme_minimal()
+```
+
+**Conclusión:** La distribución Poisson con $\lambda = 4{,}8$ muestra que los valores más probables de reportes en una hora oscilan entre 3 y 6, con una cola derecha que refleja la posibilidad de recibir más reportes en periodos de alta demanda.
+
+---
+
+## b) P(X > 6)
+
+**Planteamiento (por complemento):**
+
+$$P(X > 6) = 1 - P(X \leq 6)$$
+
+```{r p2b}
+prob_mayor6 <- ppois(6, lambda, lower.tail = FALSE)
+cat("P(X > 6):", prob_mayor6, "\n")
+```
+
+**Conclusión:** La probabilidad de recibir más de 6 reportes en una hora es aproximadamente **`r round(ppois(6,4.8,lower.tail=FALSE),4)`**. Aunque no es la situación más común, ocurre en cerca del 25% de las horas, lo que el equipo debe tener en cuenta para dimensionar su capacidad de respuesta.
+
+---
+
+## c) P(X ≥ 4) en 45 minutos – ¿Se justifica la contratación?
+
+**Planteamiento:** En 45 minutos la tasa se ajusta proporcionalmente:
+
+$$\lambda_{45} = 4{,}8 \times \frac{45}{60} = 3{,}6$$
+
+$$P(X \geq 4) = 1 - P(X \leq 3)$$
+
+```{r p2c}
+lambda_45 <- 4.8 * (45/60)
+
+prob_4oMas <- ppois(3, lambda_45, lower.tail = FALSE)
+cat("Lambda ajustado (45 min):", lambda_45, "\n")
+cat("P(X >= 4) en 45 min     :", prob_4oMas, "\n")
+
+if (prob_4oMas > 0.40) {
+  cat("La probabilidad supera el 40%: SE JUSTIFICA la contratacion adicional.\n")
+} else {
+  cat("La probabilidad NO supera el 40%: no se justifica la contratacion.\n")
+}
+```
+
+**Conclusión:** Con $\lambda_{45} = 3{,}6$, la probabilidad de que 4 o más usuarios soliciten asistencia en un intervalo de 45 minutos es aproximadamente **`r round(ppois(3,3.6,lower.tail=FALSE),4)`**, lo que **supera el umbral del 40%**. Por lo tanto, **se justifica la contratación del asistente de soporte adicional**.
+
+---
+
+# Problema 3 – Distribución Uniforme (Peso de bolsas de café)
+
+**Variable aleatoria:** Sea $X$ el peso real (en gramos) de una bolsa de café seleccionada al azar.
+
+$$X \sim \text{Uniforme}(a = 246,\ b = 254)$$
+
+---
+
+## a) P(X > 252,5)
+
+**Planteamiento analítico:**
+
+$$P(X > 252{,}5) = \frac{b - 252{,}5}{b - a} = \frac{254 - 252{,}5}{254 - 246} = \frac{1{,}5}{8}$$
+
+```{r p3a}
+a <- 246
+b <- 254
+
+prob_mayor252 <- punif(252.5, min = a, max = b, lower.tail = FALSE)
+cat("P(X > 252.5):", prob_mayor252, "\n")
+```
+
+**Conclusión:** La probabilidad de que una bolsa pese más de 252,5 gramos es **`r punif(252.5,246,254,lower.tail=FALSE)`** (18,75%). Solo una pequeña proporción de las bolsas supera ese umbral, lo que es coherente con que 252,5 g está cerca del extremo superior del rango.
+
+---
+
+## b) P(X ≤ 248,2)
+
+**Planteamiento – Función de distribución acumulada:**
+
+$$F(x) = \frac{x - a}{b - a} \Rightarrow P(X \leq 248{,}2) = \frac{248{,}2 - 246}{8} = \frac{2{,}2}{8}$$
+
+```{r p3b}
+prob_menor248 <- punif(248.2, min = a, max = b)
+cat("P(X <= 248.2):", prob_menor248, "\n")
+```
+
+**Conclusión:** La probabilidad de que el peso sea menor o igual a 248,2 gramos es **`r punif(248.2,246,254)`** (27,5%). Esto significa que aproximadamente 1 de cada 4 bolsas pesa 248,2 g o menos.
+
+---
+
+## c) P(240 ≤ X ≤ 251)
+
+**Planteamiento:** Como el soporte de $X$ es $[246, 254]$, el valor 240 queda fuera del rango. Por lo tanto:
+
+$$P(240 \leq X \leq 251) = P(246 \leq X \leq 251) = \frac{251 - 246}{254 - 246} = \frac{5}{8}$$
+
+```{r p3c}
+prob_entre <- punif(251, min = a, max = b) - punif(240, min = a, max = b)
+cat("P(240 <= X <= 251):", prob_entre, "\n")
+```
+
+**Conclusión:** La probabilidad de que el peso esté entre 240 y 251 gramos es **`r punif(251,246,254) - punif(240,246,254)`** (62,5%). Dado que 240 g cae fuera del rango de la distribución, el límite inferior efectivo es 246 g, por lo que la probabilidad equivale a cubrir la primera mitad del rango uniforme.
+
+---
+
+# Problema 4 – Distribución Exponencial (Rodamientos para aerogeneradores)
+
+**Variable aleatoria:** Sea $X$ el tiempo de vida útil (en años) de un rodamiento antes de presentar su primera falla.
+
+$$X \sim \text{Exponencial}\left(\lambda = \frac{1}{4} = 0{,}25\right)$$
+
+El tiempo promedio es $E(X) = \frac{1}{\lambda} = 4$ años.
+
+---
+
+## a) P(X < 2)
+
+**Planteamiento:** $P(X < 2) = 1 - e^{-\lambda \cdot 2} = 1 - e^{-0{,}5}$
+
+```{r p4a}
+lambda_exp <- 1/4
+
+prob_falla2 <- pexp(2, rate = lambda_exp)
+cat("Parametro lambda:", lambda_exp, "\n")
+cat("P(X < 2)        :", prob_falla2, "\n")
+```
+
+**Conclusión:** La probabilidad de que un rodamiento falle antes de los 2 años de operación es aproximadamente **`r round(pexp(2,1/4),4)`** (39,35%). Casi 4 de cada 10 rodamientos no alcanzarían a completar los 2 años de funcionamiento.
+
+---
+
+## b) Percentil 50 (mediana)
+
+**Planteamiento:** Se busca $t_{0{,}50}$ tal que $F(t) = 0{,}50$:
+
+$$1 - e^{-\lambda t} = 0{,}50 \Rightarrow t = \frac{-\ln(0{,}5)}{\lambda} = \frac{\ln 2}{\lambda}$$
+
+```{r p4b}
+mediana <- qexp(0.50, rate = lambda_exp)
+cat("Mediana (percentil 50):", mediana, "años\n")
+```
+
+**Conclusión:** El 50% de los rodamientos fallará antes de alcanzar aproximadamente **`r round(qexp(0.50,1/4),4)` años** (~2,77 años). Esto significa que la mitad de las unidades instaladas no llega a los 3 años de operación continua.
+
+---
+
+## c) P(X < 5 | X > 3) – Propiedad de falta de memoria
+
+**Planteamiento:** La distribución exponencial tiene la propiedad de **falta de memoria**:
+
+$$P(X < 5 \mid X > 3) = P(X < 5 - 3) = P(X < 2)$$
+
+$$= 1 - e^{-\lambda \cdot 2}$$
+
+```{r p4c}
+prob_cond_exp <- pexp(2, rate = lambda_exp)
+cat("P(X < 5 | X > 3) = P(X < 2):", prob_cond_exp, "\n")
+```
+
+**Conclusión:** Gracias a la propiedad de falta de memoria, la probabilidad de que el rodamiento falle antes de los 5 años totales, dado que ya lleva 3 años operando sin fallas, es equivalente a la probabilidad de fallar en los próximos 2 años, que es **`r round(pexp(2,1/4),4)`** (~39,35%). El historial previo no reduce el riesgo futuro.
+
+---
+
+# Problema 5 – Distribución Normal (Peso de panes integrales)
+
+**Variable aleatoria:** Sea $X$ el peso (en gramos) de un pan integral producido por la línea automatizada.
+
+$$X \sim \text{Normal}(\mu = 400,\ \sigma = 12)$$
+
+---
+
+## a) P(X > 421,6) con gráfico
+
+**Planteamiento:** $P(X > 421{,}6) = 1 - \Phi\left(\frac{421{,}6 - 400}{12}\right)$
+
+```{r p5a}
+mu <- 400
+sigma <- 12
+
+prob_mayor421 <- pnorm(421.6, mean = mu, sd = sigma, lower.tail = FALSE)
+cat("P(X > 421.6):", prob_mayor421, "\n")
+cat("Porcentaje  :", prob_mayor421 * 100, "%\n")
+
+# Gráfico
+x_seq <- seq(mu - 4*sigma, mu + 4*sigma, length.out = 500)
+y_seq <- dnorm(x_seq, mean = mu, sd = sigma)
+df_norm <- data.frame(x = x_seq, y = y_seq)
+
+ggplot(df_norm, aes(x, y)) +
+  geom_line(color = "black") +
+  geom_area(data = subset(df_norm, x > 421.6),
+            aes(x, y), fill = "tomato", alpha = 0.6) +
+  geom_vline(xintercept = 421.6, linetype = "dashed", color = "red") +
+  labs(title = "P(X > 421.6) – Normal(400, 12)",
+       x = "Peso (gramos)", y = "Densidad") +
+  annotate("text", x = 435, y = 0.015,
+           label = paste0(round(prob_mayor421*100, 2), "%"),
+           color = "red", size = 4) +
+  theme_minimal()
+```
+
+**Conclusión:** Aproximadamente el **`r round(pnorm(421.6,400,12,lower.tail=FALSE)*100,2)`%** de los panes tendrá un peso superior a 421,6 gramos. Es un porcentaje pequeño, ya que ese valor se encuentra casi 1,8 desviaciones estándar por encima de la media.
+
+---
+
+## b) P(385 < X < 415)
+
+**Planteamiento:**
+
+$$P(385 < X < 415) = \Phi\left(\frac{415-400}{12}\right) - \Phi\left(\frac{385-400}{12}\right)$$
+
+```{r p5b}
+prob_entre_385_415 <- pnorm(415, mean = mu, sd = sigma) - pnorm(385, mean = mu, sd = sigma)
+cat("P(385 < X < 415):", prob_entre_385_415, "\n")
+```
+
+**Conclusión:** La probabilidad de que un pan tenga un peso estrictamente entre 385 y 415 gramos es **`r round(pnorm(415,400,12)-pnorm(385,400,12),4)`** (~78,88%). La gran mayoría de los panes producidos cae dentro de ese intervalo de ±15 gramos alrededor del valor objetivo.
+
+---
+
+## c) Bolsas rotas esperadas (de 1.500 unidades)
+
+**Planteamiento:** $P(X > 425)$ y luego $\text{bolsas rotas} = 1500 \times P(X > 425)$
+
+```{r p5c}
+prob_mayor425 <- pnorm(425, mean = mu, sd = sigma, lower.tail = FALSE)
+bolsas_rotas  <- 1500 * prob_mayor425
+
+cat("P(X > 425)       :", prob_mayor425, "\n")
+cat("Bolsas rotas esp.:", round(bolsas_rotas, 1), "\n")
+```
+
+**Conclusión:** Se espera que aproximadamente **`r round(1500*pnorm(425,400,12,lower.tail=FALSE),1)` bolsas** de las 1.500 empaquetadas se rompan por exceso de peso. Aunque el porcentaje es bajo (~1,9%), representa un número concreto que la planta debería considerar para ajustar el control de calidad.
+
+---
+
+## d) Percentil 10 (panes más livianos) y percentil 90 (panes más pesados)
+
+**Planteamiento:** Se buscan $x_{0{,}10}$ y $x_{0{,}90}$ tales que $F(x) = 0{,}10$ y $F(x) = 0{,}90$.
+
+```{r p5d}
+p10 <- qnorm(0.10, mean = mu, sd = sigma)
+p90 <- qnorm(0.90, mean = mu, sd = sigma)
+
+cat("Percentil 10 (panes más livianos) :", round(p10, 2), "gramos\n")
+cat("Percentil 90 (panes más pesados)  :", round(p90, 2), "gramos\n")
+```
+
+**Conclusión:** El 10% de los panes más livianos pesa menos de **`r round(qnorm(0.10,400,12),2)` gramos**, mientras que el 10% más pesado supera los **`r round(qnorm(0.90,400,12),2)` gramos**. Ambos valores son simétricos respecto a la media (400 g), lo que es coherente con la simetría de la distribución normal.
